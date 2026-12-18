@@ -81,6 +81,24 @@ void ICACHE_RAM_ATTR SPIExClass::_transfer(uint8_t cs_mask, uint8_t *data, uint3
             dataPtr[i] = fifoPtr[i];
         }
     }
+#elif defined(PLATFORM_STM32) && defined(BLRS_DUAL_LR1121_RX)
+    // Each LR1121 drives status on MISO even during writes. Never select
+    // both at once. Preserve the original payload for the second transfer.
+    if (cs_mask == 0 || cs_mask > 3 || (reading && cs_mask == 3)) return;
+    const uint32_t saved = __get_PRIMASK();
+    __disable_irq();
+    for (uint8_t bit = 1; bit <= 2; bit <<= 1)
+    {
+        if (!(cs_mask & bit)) continue;
+        const auto pin = bit == 1 ? GPIO_PIN_NSS : GPIO_PIN_NSS_2;
+        digitalWrite(pin, LOW);
+        if (reading)
+            transfer(data, size);
+        else
+            for (uint32_t i = 0; i < size; ++i) transfer(data[i]);
+        digitalWrite(pin, HIGH);
+    }
+    __set_PRIMASK(saved);
 #else
     // only one (software-controlled) CS pin supported on STM32 devices, so set the state of the pin
     digitalWrite(GPIO_PIN_NSS, LOW);
