@@ -311,7 +311,9 @@ void POWERMGNT::setPower(PowerLevels_e Power)
     }
 #endif
 
-#if defined(RADIO_LR1121)
+#if defined(BLRS_DUAL_LR1121_RX)
+    Radio.SetOutputPower(BLRS_FIXED_HIGH_BAND_DBM, false);
+#elif defined(RADIO_LR1121)
     if (POWER_OUTPUT_VALUES_DUAL != nullptr)
     {
         Radio.SetOutputPower(powerValuesDual[Power - MinPower], false); // Set the high frequency power setting.
